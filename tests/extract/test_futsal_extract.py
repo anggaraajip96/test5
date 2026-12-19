@@ -19,6 +19,7 @@ from pitch_replay.extract.homography import unproject
 from pitch_replay.extract.pitch_model import landmarks
 from pitch_replay.extract.teams import assign_roles
 from pitch_replay.extract.video import VideoInfo
+from pitch_replay.pitch import pitch_spec
 
 FUTSAL = landmarks(kind="futsal")
 # Pitch -> image: 10 px per metre, court centred in a 640 x 360 frame.
@@ -121,3 +122,33 @@ def test_futsal_referee_band_is_configurable():
     assert roles.set_index("track_id").role[17] == "referee"
     roles, _ = assign_roles(colours, positions, 40, 20)
     assert roles.set_index("track_id").role[17] != "referee"
+
+
+def test_futsal_keeps_players_standing_on_the_touchline():
+    lab = cv2.cvtColor(
+        np.array([[[230, 57, 70], [42, 111, 219]]], np.float32) / 255,
+        cv2.COLOR_RGB2LAB,
+    )[0]
+    rows, pos = [], []
+    for i in range(1, 13):
+        rows.append((i, *lab[0 if i < 7 else 1]))
+        pos.append((0, i, -6 if i < 7 else 6, 0))
+    # Track 13 takes a kick-in: mostly just beyond the far touchline (y = -10).
+    rows.append((13, *lab[0]))
+    pos += [(f, 13, 0, -11.0) for f in range(6)] + [
+        (f, 13, 0, -9.0) for f in range(6, 10)
+    ]
+    # Track 14 stands by the wall, well clear of the court.
+    rows.append((14, *lab[1]))
+    pos += [(f, 14, 0, -14.0) for f in range(10)]
+    colours = pd.DataFrame(rows, columns=["track_id", "L", "a", "b"])
+    positions = pd.DataFrame(pos, columns=["frame", "track_id", "x", "y"])
+    futsal = pitch_spec("futsal")
+    roles, _ = assign_roles(
+        colours, positions, 40, 20, futsal.referee_goal_distance_m, futsal.runoff_m
+    )
+    roles = roles.set_index("track_id").role
+    assert roles[13] in ("home", "away") and 14 not in roles.index
+    # Without the run-off (football's default) the kick-in taker is dropped.
+    roles, _ = assign_roles(colours, positions, 40, 20, futsal.referee_goal_distance_m)
+    assert 13 not in roles.set_index("track_id").index

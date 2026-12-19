@@ -31,6 +31,8 @@ class PitchSpec:
     min_pass_distance_m: float = 0.0
     max_controlled_ball_mps: float = math.inf
     max_player_speed_mps: float = 12.0
+    # Extra room beyond the lines before a track counts as off the pitch.
+    runoff_m: float = 0.0
 
     def check_size(self, length: float, width: float) -> None:
         if (
@@ -103,6 +105,10 @@ SPECS = {
         max_controlled_ball_mps=10.0,
         # Above any futsal sprint: faster steps are identity switches or jitter.
         max_player_speed_mps=9.0,
+        # Kick-ins are taken from the line and players stand on it; the
+        # projection of a far touchline is also less exact. Kit colour, not
+        # position, keeps the bench and staff out of the teams.
+        runoff_m=1.5,
     ),
 }
 

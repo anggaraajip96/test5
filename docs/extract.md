@@ -184,8 +184,12 @@ splits as `identity_switches`. A swap between two people in the same kit is
 not seen.
 
 Tracks are dropped if their median lies more than 0.5 m outside either pair of
-pitch lines, or if most observations are outside the pitch. Whole-track rejection uses all finite projections; a 2 m per-row margin is
-applied only afterward, so off-pitch evidence is not censored. Stitching joins
+pitch lines, or if most observations are outside the pitch. Futsal moves both
+limits out by a 1.5 m run-off: kick-ins are taken from the line, players wait on
+it, and a far touchline projects less exactly; kit colour, not position, keeps
+the bench and staff out of the teams. Whole-track rejection uses all finite
+projections; a per-row margin of 2 m plus the run-off is applied only
+afterward, so off-pitch evidence is not censored. Stitching joins
 same-role, non-overlapping fragments within 1.5 s and 9 m/s in one trusted span.
 Jump rejection checks both adjacent observations, including a bad first point;
 contiguous measurements are smoothed over 0.4 s. Fewer than three observed rows

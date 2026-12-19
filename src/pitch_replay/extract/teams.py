@@ -222,19 +222,21 @@ def assign_roles(
     pitch_length: float = 105.0,
     pitch_width: float = 68.0,
     referee_goal_m: float = 25.0,
+    runoff_m: float = 0.0,
 ) -> tuple[pd.DataFrame, dict]:
     defaults = {
         "home_colour": DEFAULT_TEAM_COLOURS["home"],
         "away_colour": DEFAULT_TEAM_COLOURS["away"],
     }
     med = positions.groupby("track_id")[["x", "y"]].median()
-    outside = (positions.x.abs() > pitch_length / 2) | (
-        positions.y.abs() > pitch_width / 2
-    )
+    # A track is on the pitch if its median is within 0.5 m of the lines plus
+    # the run-off, and at most half of it lies beyond the lines plus the run-off.
+    half_l, half_w = pitch_length / 2 + runoff_m, pitch_width / 2 + runoff_m
+    outside = (positions.x.abs() > half_l) | (positions.y.abs() > half_w)
     fraction = outside.groupby(positions.track_id).mean()
     allowed = med.index[
-        (med.x.abs() <= pitch_length / 2 + 0.5)
-        & (med.y.abs() <= pitch_width / 2 + 0.5)
+        (med.x.abs() <= half_l + 0.5)
+        & (med.y.abs() <= half_w + 0.5)
         & (fraction <= 0.5)
     ]
     c = (

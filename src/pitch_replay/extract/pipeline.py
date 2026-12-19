@@ -415,6 +415,7 @@ def run_extract(
                 length,
                 width,
                 spec.referee_goal_distance_m,
+                spec.runoff_m,
             )
 
         roles, colours = stage("roles", teams)
@@ -422,8 +423,8 @@ def run_extract(
         # only censor individual rows after tracks have been accepted.
         pos = pos.loc[
             pos.track_id.isin(roles.track_id)
-            & (pos.x.abs() <= length / 2 + 2)
-            & (pos.y.abs() <= width / 2 + 2)
+            & (pos.x.abs() <= length / 2 + 2 + spec.runoff_m)
+            & (pos.y.abs() <= width / 2 + 2 + spec.runoff_m)
         ].copy()
         stitched = stage("stitching", lambda: stitch_tracks(pos, roles, fps))
         cleaned = stage("clean-up", lambda: clean_tracks(stitched, fps, segments))
