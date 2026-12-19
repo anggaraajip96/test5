@@ -47,7 +47,7 @@ Four things are non-negotiable, and every new feature must keep them true:
 - A folding bench behind each goal with substitutes numbered 6 to 24. A substitute comes on by dragging or tapping, and goes off when dropped on its bench button (or with Delete). Formations send everyone but numbers 1 to 5 back to the bench.
 - Player tokens are at least 42 px wide, with a 56 px touch area, and show a halo and a long-press arc while pressed.
 - Pinch zoom is allowed for low vision. Closing a dialog returns the page to normal size, and while zoomed the court accepts a pinch to zoom out.
-- Drawing mode with three kinds of arrow: run (solid), pass (dashed) and dribble (wavy).
+- Drawing mode with three kinds of arrow: run (solid), pass (dashed) and dribble (wavy), plus shaded zones drawn freehand and filled with a hatch.
 - Undo and redo that cover moves, formations, numbers and drawings.
 - A goalkeeper-player (portero-jugador) per team, set from the long-press dialog, for five against four.
 - A long-press that changes a player's shirt number.

@@ -219,7 +219,7 @@ works offline once opened. The interface is in Spanish.
 | Banquillo blanco / Banquillo naranja | Opens that team's bench (shirt numbers 6 to 24, behind its goal). Drag a substitute onto the court or tap it to bring it on; drop a player on the bench button to take it off |
 | Pista > Sistema | Lines both teams up in a diamond (1-2-1), a square (2-2), a 3-1 or a 4-0, and sits the substitutes down |
 | Pista > Vista | Shows the whole court or one half (the white goal's or the orange goal's), zoomed in with bigger tokens, for set pieces and moves near one area. Ready-made plays always show the whole court |
-| Dibujar | Draws arrows on the court until you tap it again. Pick the kind above the court: a solid line for a run (desmarque), a dashed line for a pass (pase), a wavy line for a dribble (conducción) |
+| Dibujar | Draws arrows on the court until you tap it again. Pick the kind above the court: a solid line for a run (desmarque), a dashed line for a pass (pase), a wavy line for a dribble (conducción), or Zona to circle an area with your finger and shade it with yellow hatching (where to press, which space to attack) |
 | Deshacer / Rehacer | Undoes the last move, formation, number or drawing, and redoes it |
 | Borrar trazos | Clears the arrows |
 | Jugadas > Preparadas | Opens one of eight ready-made plays (set pieces, positional attack, beating the press, defending) |

@@ -150,15 +150,15 @@
   }
   #arrowKinds[hidden] { display: none; }
   #arrowKinds button {
-    min-height: 42px; min-width: 48px; padding: 5px 12px 4px;
+    min-height: 44px; min-width: 48px; padding: 5px 9px 4px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     border: 0; border-radius: 11px; background: transparent; color: #fff;
-    font: 700 16px/1.1 var(--body); white-space: nowrap;
+    font: 700 15px/1.1 var(--body); white-space: nowrap;
     touch-action: manipulation; cursor: pointer;
   }
   #arrowKinds button[aria-checked="true"] { background: var(--marker); color: var(--graphite); }
   #arrowKinds button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
-  #arrowKinds svg { width: 56px; height: 8px; flex: none; }
+  #arrowKinds svg { width: 42px; height: 8px; flex: none; }
   body.drawing #benchHandleB { visibility: hidden; }
   @media (orientation: landscape) {
     body.drawing #benchHandleB { visibility: visible; }
@@ -563,6 +563,9 @@
     <button type="button" role="radio" data-kind="conduccion" aria-checked="false" tabindex="-1">
       <span>Conducción</span><svg viewBox="0 0 56 8" aria-hidden="true"><path d="M2 4q3.25-3.4 6.5 0t6.5 0 6.5 0 6.5 0 6.5 0 6.5 0 6.5 0 6.5 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
     </button>
+    <button type="button" role="radio" data-kind="zona" aria-checked="false" tabindex="-1">
+      <span>Zona</span><svg viewBox="0 0 56 8" aria-hidden="true"><rect x="8" y="1" width="40" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 7l5-6M22 7l5-6M30 7l5-6M38 7l5-6" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
   </div>
   <section id="benchPanelB" class="bench-panel" data-team="B" aria-labelledby="benchTitleB" hidden>
     <div class="bench-head"><h2 id="benchTitleB">Banquillo blanco</h2><button class="bench-close" type="button">Cerrar</button></div>
@@ -584,6 +587,11 @@
       </linearGradient>
       <!-- Recorte de la vista (pista entera o media pista), en metros del campo. -->
       <clipPath id="viewClip"><rect id="viewClipRect" x="-2" y="-2.2" width="24" height="44.4"/></clipPath>
+      <!-- Zona sombreada: rayado de rotulador sobre un velo claro; deja ver la pista y las líneas. -->
+      <pattern id="zoneHatch" patternUnits="userSpaceOnUse" width="0.9" height="0.9" patternTransform="rotate(45)">
+        <rect width="0.9" height="0.9" fill="#fff" fill-opacity=".16"/>
+        <rect width="0.32" height="0.9" fill="#ffd400" fill-opacity=".75"/>
+      </pattern>
       <pattern id="net" patternUnits="userSpaceOnUse" width="0.3" height="0.3">
         <path d="M0 0 L0.3 0.3 M0.3 0 L0 0.3" stroke="rgba(255,255,255,.5)" stroke-width="0.03"/>
       </pattern>
@@ -802,7 +810,8 @@
     '3-1':    [[10, 38.5], [10, 29.5], [3.5, 29.5], [16.5, 29.5], [10, 22.5]],
     '4-0':    [[10, 38.5], [7.5, 27], [2.5, 27], [17.5, 27], [12.5, 27]],
   };
-  const KINDS = { desmarque: 'desmarque', pase: 'pase', conduccion: 'conducción' };
+  const KINDS = { desmarque: 'desmarque', pase: 'pase', conduccion: 'conducción', zona: 'zona' };
+  const kindLabel = k => (k === 'zona' ? 'zona sombreada' : `flecha de ${KINDS[k]}`);
   // Imanes con los petos de entrenamiento. Cada equipo se distingue también por la forma;
   // el portero es grafito con el número del color de su equipo.
   const TEAMS = {
@@ -1630,7 +1639,28 @@
     return out;
   }
 
+  // Zona: el contorno que se traza con el dedo se cierra y se suaviza, con relleno translúcido.
+  function zoneShape(pts) {
+    const g = el('g', { class: 'stroke zone' });
+    const n = pts.length;
+    if (n < 3) return g;
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let m = mid(pts[n - 1], pts[0]);
+    let d = `M${r3(m[0])} ${r3(m[1])}`;
+    for (let i = 0; i < n; i++) {
+      const c = pts[i], q = mid(c, pts[(i + 1) % n]);
+      d += ` Q${r3(c[0])} ${r3(c[1])} ${r3(q[0])} ${r3(q[1])}`;
+    }
+    d += 'Z';
+    g.appendChild(el('path', {
+      d, fill: 'url(#zoneHatch)', stroke: MARKER, 'stroke-width': view.sw * 0.7,
+      'stroke-linejoin': 'round',
+    }));
+    return g;
+  }
+
   function strokeShape(pts, kind = 'desmarque') {
+    if (kind === 'zona') return zoneShape(pts);
     const g = el('g', { class: 'stroke' });
     const n = pts.length;
     if (n < 2) return g;
@@ -1662,7 +1692,9 @@
   }
 
   function renderStrokes() {
-    layerStrokes.replaceChildren(...state.strokes.map(s => strokeShape(s.p, s.k)));
+    // Las zonas van debajo de las flechas para no taparlas.
+    const ordered = [...state.strokes.filter(s => s.k === 'zona'), ...state.strokes.filter(s => s.k !== 'zona')];
+    layerStrokes.replaceChildren(...ordered.map(s => strokeShape(s.p, s.k)));
   }
 
   function fieldPoint(e) {
@@ -1755,10 +1787,16 @@
       s.el.remove();
       let total = 0;
       for (let i = 1; i < s.pts.length; i++) total += dist(s.pts[i], s.pts[i - 1]);
-      if (e.type === 'pointerup' && total >= 0.5) {
+      let big = total >= 0.5;
+      if (s.k === 'zona') {                  // una zona necesita superficie, no solo una raya
+        const xs = s.pts.map(q => q[0]), ys = s.pts.map(q => q[1]);
+        big = Math.max(...xs) - Math.min(...xs) >= 1 && Math.max(...ys) - Math.min(...ys) >= 1;
+      }
+      if (e.type === 'pointerup' && big) {
         pushHistory();
         state.strokes.push({ k: s.k, p: s.pts });
         renderStrokes();
+        if (s.k === 'zona') live.textContent = 'Zona sombreada dibujada';
       }
       return;
     }
@@ -1835,7 +1873,7 @@
     document.body.classList.toggle('drawing', drawing);
     arrowKinds.hidden = !drawing;
     if (drawing) closeBenches();
-    live.textContent = drawing ? `Dibujar: flecha de ${KINDS[state.arrowKind]}. Cambia el tipo arriba.` : 'Mover fichas';
+    live.textContent = drawing ? `Dibujar: ${kindLabel(state.arrowKind)}. Cambia el tipo arriba.` : 'Mover fichas';
     updateHint();
   }
 
@@ -1850,7 +1888,8 @@
       b.tabIndex = on ? 0 : -1;
       if (on && focus) b.focus();
     }
-    live.textContent = `Flecha de ${KINDS[k]}`;
+    const label = kindLabel(k);
+    live.textContent = label[0].toUpperCase() + label.slice(1);
   }
   arrowKinds.addEventListener('click', e => {
     const b = e.target.closest('[data-kind]');
