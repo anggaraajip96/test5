@@ -42,7 +42,8 @@ Four things are non-negotiable, and every new feature must keep them true:
 ### Built
 
 - Two teams of five (orange circles and white squares), each with a goalkeeper, plus a ball. They move by dragging (with several fingers at once), by tapping a token and then a spot, or with the keyboard.
-- Four systems for both teams, in one Sistema dialog: diamond (1-2-1), square (2-2), 3-1 and 4-0.
+- Four systems for both teams, in the Pista dialog: diamond (1-2-1), square (2-2), 3-1 and 4-0.
+- A zoomed half-court view (either goal), in the same dialog; saved positions are unchanged.
 - A folding bench behind each goal with substitutes numbered 6 to 24. A substitute comes on by dragging or tapping, and goes off when dropped on its bench button (or with Delete). Formations send everyone but numbers 1 to 5 back to the bench.
 - Player tokens are at least 42 px wide, with a 56 px touch area, and show a halo and a long-press arc while pressed.
 - Pinch zoom is allowed for low vision. Closing a dialog returns the page to normal size, and while zoomed the court accepts a pinch to zoom out.
