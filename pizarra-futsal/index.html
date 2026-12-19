@@ -289,9 +289,9 @@
     #benchHandleB { order: 2; }
     .bench-handle {
       writing-mode: vertical-rl; min-height: 0; min-width: 44px; margin: 0 2px; padding: 18px 0;
-      border-bottom-width: 1.5px; border-right-width: 3px;
     }
-    #benchHandleA { transform: rotate(180deg); border-right-width: 1.5px; border-left-width: 3px; }
+    /* Girado para leerse de abajo arriba; el relieve sigue abajo, como en el resto de botones. */
+    #benchHandleA { transform: rotate(180deg); border-bottom-width: 1.5px; border-top-width: 3px; }
     .bench-handle .count { padding: 7px 3px; min-width: 0; min-height: 28px; }
     .bench-panel { top: 8px; bottom: 8px; max-height: none; width: min(48%, 340px); }
     #benchPanelA { left: 62px; right: auto; bottom: 8px; }
