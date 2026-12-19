@@ -217,9 +217,9 @@ works offline once opened. The interface is in Spanish.
 | Tap a player, then a spot | Moves it there without dragging |
 | Long-press a player | Changes the shirt number |
 | Banquillo blanco / Banquillo naranja | Opens that team's bench (shirt numbers 6 to 24, behind its goal). Drag a substitute onto the court or tap it to bring it on; drop a player on the bench button to take it off |
-| Rombo / Cuadrado | Resets both teams to a diamond or a square |
-| Dibujar | Draws arrows on the court until you tap it again |
-| Deshacer | Undoes the last move, formation, number or drawing |
+| Sistema | Lines both teams up in a diamond (1-2-1), a square (2-2), a 3-1 or a 4-0, and sits the substitutes down |
+| Dibujar | Draws arrows on the court until you tap it again. Pick the kind above the court: a solid line for a run (desmarque), a dashed line for a pass (pase), a wavy line for a dribble (conducción) |
+| Deshacer / Rehacer | Undoes the last move, formation, number or drawing, and redoes it |
 | Borrar trazos | Clears the arrows |
 | Jugadas > Preparadas | Opens one of eight ready-made plays (set pieces, positional attack, beating the press, defending) |
 | Jugadas > Mis jugadas | Saves and loads your own plays on the device |
@@ -233,7 +233,7 @@ step sentences are written in Spanish and English; the interface shows Spanish.
 
 Turning the phone lays the court on its side. From a keyboard, Tab selects a
 player, the arrow keys move it 0.5 m (2 m with Shift) and Enter changes the
-number; in a ready-made play, the arrow keys change step, Space plays or
+number; Control+Z undoes and Control+Y redoes; in a ready-made play, the arrow keys change step, Space plays or
 pauses and Esc leaves. Players and steps are announced to screen readers, for
 example "Naranja 3". With reduced motion turned on, steps change without
 animation.

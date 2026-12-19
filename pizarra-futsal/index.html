@@ -138,6 +138,46 @@
   .bench-token.b span { border-radius: 9px; background: #f7f7f4; border-color: #8f979f; }
   .bench-token:focus-visible { outline: 3px solid var(--graphite); outline-offset: 1px; }
   .bench-empty { font: 500 15px/1.35 var(--body); color: var(--graphite-soft); }
+
+  /* ---------- tipo de flecha (solo dibujando) ----------
+     Ocupa el sitio del banquillo blanco: dibujando no se hacen cambios. */
+  #arrowKinds {
+    position: absolute; z-index: 3;
+    top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; gap: 4px; padding: 3px;
+    border-radius: 14px; background: var(--graphite);
+    box-shadow: 0 4px 14px rgba(20, 28, 38, .35);
+  }
+  #arrowKinds[hidden] { display: none; }
+  #arrowKinds button {
+    min-height: 42px; min-width: 48px; padding: 5px 12px 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 0; border-radius: 11px; background: transparent; color: #fff;
+    font: 700 16px/1.1 var(--body); white-space: nowrap;
+    touch-action: manipulation; cursor: pointer;
+  }
+  #arrowKinds button[aria-checked="true"] { background: var(--marker); color: var(--graphite); }
+  #arrowKinds button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+  #arrowKinds svg { width: 56px; height: 8px; flex: none; }
+  body.drawing #benchHandleB { visibility: hidden; }
+  @media (orientation: landscape) {
+    body.drawing #benchHandleB { visibility: visible; }
+  }
+
+  /* ---------- sistemas ---------- */
+  .sys-help { margin: -6px 0 12px; font: 500 16px/1.35 var(--body); color: var(--graphite-soft); }
+  .sys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sys {
+    min-height: 104px; padding: 10px 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--alu-edge); border-bottom-width: 3px; border-radius: 12px;
+    background: #fff; color: var(--graphite); font: 700 18px/1.15 var(--body);
+    touch-action: manipulation; cursor: pointer;
+  }
+  .sys svg { width: 40px; height: 40px; }
+  .sys small { font: 600 15px/1 var(--body); color: var(--graphite-soft); }
+  .sys:focus-visible { outline: 3px solid var(--graphite); outline-offset: 2px; }
+  .sys:active { transform: translateY(1px); border-bottom-width: 2px; }
   #pitch .token .ring { display: none; }
   #pitch .token.selected .ring,
   #pitch .token:focus-visible .ring { display: inline; }
@@ -221,8 +261,8 @@
   #toast button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
   /* ---------- bandejas (herramientas y reproductor) ----------
-     Herramientas, dos filas de tres: arriba, dibujar (Dibujar, Deshacer, Borrar trazos);
-     abajo, colocar (Rombo, Cuadrado, Jugadas). Botones de 64 px, letra de 18 px, palabras enteras. */
+     Herramientas, dos filas de tres: arriba, dibujar y corregir (Dibujar, Deshacer, Rehacer);
+     abajo, Borrar trazos, Sistema y Jugadas. Botones de 64 px, letra de 18 px, palabras enteras. */
   .tray {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -468,6 +508,17 @@
   <button id="benchHandleA" class="bench-handle" type="button" data-team="A" aria-expanded="false" aria-controls="benchPanelA">
     <span class="chip a" aria-hidden="true"></span><span>Banquillo naranja</span><span class="count" aria-hidden="true"></span>
   </button>
+  <div id="arrowKinds" role="radiogroup" aria-label="Tipo de flecha" hidden>
+    <button type="button" role="radio" data-kind="desmarque" aria-checked="true" tabindex="0">
+      <span>Desmarque</span><svg viewBox="0 0 56 8" aria-hidden="true"><path d="M2 4H54" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" role="radio" data-kind="pase" aria-checked="false" tabindex="-1">
+      <span>Pase</span><svg viewBox="0 0 56 8" aria-hidden="true"><path d="M2 4H54" stroke="currentColor" stroke-width="2.6" stroke-dasharray="7 5"/></svg>
+    </button>
+    <button type="button" role="radio" data-kind="conduccion" aria-checked="false" tabindex="-1">
+      <span>Conducción</span><svg viewBox="0 0 56 8" aria-hidden="true"><path d="M2 4q3.25-3.4 6.5 0t6.5 0 6.5 0 6.5 0 6.5 0 6.5 0 6.5 0 6.5 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </button>
+  </div>
   <section id="benchPanelB" class="bench-panel" data-team="B" aria-labelledby="benchTitleB" hidden>
     <div class="bench-head"><h2 id="benchTitleB">Banquillo blanco</h2><button class="bench-close" type="button">Cerrar</button></div>
     <p class="bench-help">Arrastra un jugador al campo, o tócalo para que entre.</p>
@@ -542,7 +593,7 @@
       <button id="installGo" class="go" type="button">Instalar</button>
     </div>
   </div>
-  <p id="kbdHelp" class="sr-only">Usa Tabulador para elegir una ficha y las flechas para moverla; con Mayúsculas avanza 2 metros. Intro cambia el dorsal de un jugador y Suprimir lo sienta en el banquillo.</p>
+  <p id="kbdHelp" class="sr-only">Usa Tabulador para elegir una ficha y las flechas para moverla; con Mayúsculas avanza 2 metros. Intro cambia el dorsal de un jugador y Suprimir lo sienta en el banquillo. Control+Z deshace y Control+Y rehace.</p>
   <div id="live" class="sr-only" aria-live="polite"></div>
 </main>
 
@@ -555,17 +606,17 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>
     <span>Deshacer</span>
   </button>
+  <button id="btnRedo" type="button" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>
+    <span>Rehacer</span>
+  </button>
   <button id="btnClear" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
     <span>Borrar trazos</span>
   </button>
-  <button id="btnRombo" type="button">
+  <button id="btnSystem" type="button" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4" r="2.6"/><circle cx="4" cy="12" r="2.6"/><circle cx="20" cy="12" r="2.6"/><circle cx="12" cy="20" r="2.6"/></svg>
-    <span>Rombo</span>
-  </button>
-  <button id="btnCuadrado" type="button">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="18" r="2.6"/></svg>
-    <span>Cuadrado</span>
+    <span>Sistema</span>
   </button>
   <button id="btnPlays" type="button">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
@@ -612,6 +663,30 @@
       <button class="dbtn primary" type="submit">Cambiar dorsal</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="sysDlg" aria-labelledby="sysTitle">
+  <h2 id="sysTitle">Sistema</h2>
+  <p class="sys-help">Coloca a los dos equipos y sienta a los suplentes.</p>
+  <div class="sys-grid">
+    <button class="sys" type="button" data-sys="rombo">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4" r="2.6"/><circle cx="4" cy="12" r="2.6"/><circle cx="20" cy="12" r="2.6"/><circle cx="12" cy="20" r="2.6"/></svg>
+      <span>Rombo</span><small>1-2-1</small>
+    </button>
+    <button class="sys" type="button" data-sys="cuadrado">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="18" r="2.6"/></svg>
+      <span>Cuadrado</span><small>2-2</small>
+    </button>
+    <button class="sys" type="button" data-sys="3-1">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><circle cx="4" cy="16" r="2.6"/><circle cx="12" cy="16" r="2.6"/><circle cx="20" cy="16" r="2.6"/></svg>
+      <span>3-1</span><small>tres y un pívot</small>
+    </button>
+    <button class="sys" type="button" data-sys="4-0">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="3" cy="12" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="15" cy="12" r="2.4"/><circle cx="21" cy="12" r="2.4"/></svg>
+      <span>4-0</span><small>cuatro en línea</small>
+    </button>
+  </div>
+  <div class="foot"><button id="sysClose" class="dbtn" type="button">Cerrar</button></div>
 </dialog>
 
 <dialog id="playsDlg" aria-labelledby="playsTitle">
@@ -664,7 +739,10 @@
   const FORMATIONS = {
     rombo:    [[10, 38.5], [10, 32], [4, 27], [16, 27], [10, 22.5]],
     cuadrado: [[10, 38.5], [6, 32], [14, 32], [6, 24.5], [14, 24.5]],
+    '3-1':    [[10, 38.5], [10, 29.5], [3.5, 29.5], [16.5, 29.5], [10, 22.5]],
+    '4-0':    [[10, 38.5], [7.5, 27], [2.5, 27], [17.5, 27], [12.5, 27]],
   };
+  const KINDS = { desmarque: 'desmarque', pase: 'pase', conduccion: 'conducción' };
   // Imanes con los petos de entrenamiento. Cada equipo se distingue también por la forma;
   // el portero es grafito con el número del color de su equipo.
   const TEAMS = {
@@ -884,7 +962,8 @@
   const state = {
     players: [],
     ball: { id: 'ball', kind: 'ball', x: 10, y: 20 },
-    strokes: [],          // cada trazo: [[x, y], ...]
+    strokes: [],          // cada trazo: { k: tipo de flecha, p: [[x, y], ...] }
+    arrowKind: 'desmarque',
     mode: 'move',
     selected: null,
   };
@@ -1260,12 +1339,14 @@
 
   // ---------- historial (Deshacer) ----------
   const btnUndo = document.getElementById('btnUndo');
+  const btnRedo = document.getElementById('btnRedo');
+  const redoStack = [];
 
   function capture() {
     return {
       players: state.players.map(p => ({ id: p.id, x: p.x, y: p.y, num: p.num, bench: p.bench })),
       ball: { x: state.ball.x, y: state.ball.y },
-      strokes: state.strokes.map(s => s.map(pt => [pt[0], pt[1]])),
+      strokes: state.strokes.map(s => ({ k: s.k, p: s.p.map(pt => [pt[0], pt[1]]) })),
     };
   }
 
@@ -1283,8 +1364,12 @@
     }
     renderBench();
     if (snap.ball) setPos(state.ball, Number(snap.ball.x), Number(snap.ball.y));
+    // Las jugadas guardadas antes de los tipos de flecha traen solo los puntos: eran desmarques.
     state.strokes = Array.isArray(snap.strokes)
-      ? snap.strokes.filter(s => Array.isArray(s) && s.length >= 2).map(s => s.map(pt => [Number(pt[0]), Number(pt[1])]))
+      ? snap.strokes
+        .map(s => (Array.isArray(s) ? { k: 'desmarque', p: s } : s))
+        .filter(s => s && Array.isArray(s.p) && s.p.length >= 2)
+        .map(s => ({ k: KINDS[s.k] ? s.k : 'desmarque', p: s.p.map(pt => [Number(pt[0]), Number(pt[1])]) }))
       : [];
     renderStrokes();
   }
@@ -1292,16 +1377,35 @@
   function pushHistory() {
     history.push(capture());
     if (history.length > HISTORY_MAX) history.shift();
-    btnUndo.disabled = false;
+    redoStack.length = 0;           // un cambio nuevo descarta lo que se podía rehacer
+    updateUndoRedo();
+  }
+
+  function updateUndoRedo() {
+    btnUndo.disabled = history.length === 0;
+    btnRedo.disabled = redoStack.length === 0;
   }
 
   function undo() {
     const snap = history.pop();
     if (snap) {
+      redoStack.push(capture());
       restore(snap);
       live.textContent = 'Deshecho';
     }
-    btnUndo.disabled = history.length === 0;
+    updateUndoRedo();
+    lastKeyMove = null;
+  }
+
+  function redo() {
+    const snap = redoStack.pop();
+    if (snap) {
+      history.push(capture());
+      if (history.length > HISTORY_MAX) history.shift();
+      restore(snap);
+      live.textContent = 'Rehecho';
+    }
+    updateUndoRedo();
     lastKeyMove = null;
   }
 
@@ -1318,8 +1422,8 @@
 
   function updateHint() {
     let msg = '';
-    if (state.mode === 'draw') msg = 'Dibuja con el dedo para trazar flechas.';
-    else if (state.selected) {
+    // Dibujando no hay aviso: el selector de arriba ya dice qué flecha se traza y no tapa el campo.
+    if (state.mode !== 'draw' && state.selected) {
       const who = state.selected.kind === 'ball' ? 'el balón' : `al ${labelFor(state.selected)}`;
       msg = `Toca el campo para mover ${who}.`;
       if (state.selected.kind === 'player') msg += ' Toca su banquillo para sentarlo. Mantén pulsado para cambiar el dorsal.';
@@ -1372,7 +1476,31 @@
   }
 
   // ---------- trazos de rotulador ----------
-  function strokeShape(pts) {
+  // Conducción: el trazo ondula alrededor del recorrido, sin ondas en los extremos.
+  function wavyPath(pts, total, amp, wave) {
+    const out = [[pts[0][0], pts[0][1]]];
+    const step = wave / 10;
+    let t = 0, next = step;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      const L = Math.hypot(x1 - x0, y1 - y0);
+      if (!L) continue;
+      const ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+      while (next < t + L && next < total) {
+        const env = Math.max(0, Math.min(1, next / (wave * 0.6), (total - next) / (wave * 0.6)));
+        const o = amp * env * Math.sin(2 * Math.PI * next / wave);
+        const d = next - t;
+        out.push([x0 + ux * d - uy * o, y0 + uy * d + ux * o]);
+        next += step;
+      }
+      t += L;
+    }
+    const last = pts[pts.length - 1];
+    out.push([last[0], last[1]]);
+    return out;
+  }
+
+  function strokeShape(pts, kind = 'desmarque') {
     const g = el('g', { class: 'stroke' });
     const n = pts.length;
     if (n < 2) return g;
@@ -1392,7 +1520,10 @@
     const nx = -uy, ny = ux;
     const bx = P[0] - ux * HL, by = P[1] - uy * HL;
     const common = { fill: 'none', stroke: MARKER, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
-    g.appendChild(el('path', { d: 'M' + pts.map(p => `${r3(p[0])} ${r3(p[1])}`).join(' L'), ...common }));
+    // Desmarque: continua. Pase: discontinua. Conducción: ondulada. Se distinguen por la forma, no por el color.
+    const body = kind === 'conduccion' ? wavyPath(pts, total, sw * 1.3, sw * 5.5) : pts;
+    const extra = kind === 'pase' ? { 'stroke-dasharray': `${r3(sw * 2.4)} ${r3(sw * 2)}`, 'stroke-linecap': 'butt' } : {};
+    g.appendChild(el('path', { d: 'M' + body.map(p => `${r3(p[0])} ${r3(p[1])}`).join(' L'), ...common, ...extra }));
     g.appendChild(el('path', {
       d: `M${r3(bx + nx * HW)} ${r3(by + ny * HW)} L${r3(P[0])} ${r3(P[1])} L${r3(bx - nx * HW)} ${r3(by - ny * HW)}`,
       ...common,
@@ -1401,7 +1532,7 @@
   }
 
   function renderStrokes() {
-    layerStrokes.replaceChildren(...state.strokes.map(strokeShape));
+    layerStrokes.replaceChildren(...state.strokes.map(s => strokeShape(s.p, s.k)));
   }
 
   function fieldPoint(e) {
@@ -1422,7 +1553,7 @@
     svg.setPointerCapture(e.pointerId);
 
     if (state.mode === 'draw') {
-      const s = { pts: [fieldPoint(e)], el: el('g') };
+      const s = { k: state.arrowKind, pts: [fieldPoint(e)], el: el('g') };
       layerLive.appendChild(s.el);
       liveStrokes.set(e.pointerId, s);
       return;
@@ -1460,7 +1591,7 @@
       const p = fieldPoint(e);
       if (dist(p, s.pts[s.pts.length - 1]) < 0.15) return;
       s.pts.push(p);
-      const shape = strokeShape(s.pts);
+      const shape = strokeShape(s.pts, s.k);
       s.el.replaceWith(shape);
       s.el = shape;
       return;
@@ -1495,7 +1626,7 @@
       for (let i = 1; i < s.pts.length; i++) total += dist(s.pts[i], s.pts[i - 1]);
       if (e.type === 'pointerup' && total >= 0.5) {
         pushHistory();
-        state.strokes.push(s.pts);
+        state.strokes.push({ k: s.k, p: s.pts });
         renderStrokes();
       }
       return;
@@ -1570,8 +1701,39 @@
     const drawing = mode === 'draw';
     btnMode.setAttribute('aria-pressed', String(drawing));
     svg.classList.toggle('drawing', drawing);
+    document.body.classList.toggle('drawing', drawing);
+    arrowKinds.hidden = !drawing;
+    if (drawing) closeBenches();
+    live.textContent = drawing ? `Dibujar: flecha de ${KINDS[state.arrowKind]}. Cambia el tipo arriba.` : 'Mover fichas';
     updateHint();
   }
+
+  // Tipo de flecha: grupo de opciones; las flechas del teclado cambian de opción.
+  const arrowKinds = document.getElementById('arrowKinds');
+  const kindButtons = [...arrowKinds.querySelectorAll('[data-kind]')];
+  function setArrowKind(k, focus = false) {
+    state.arrowKind = k;
+    for (const b of kindButtons) {
+      const on = b.dataset.kind === k;
+      b.setAttribute('aria-checked', String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    }
+    live.textContent = `Flecha de ${KINDS[k]}`;
+  }
+  arrowKinds.addEventListener('click', e => {
+    const b = e.target.closest('[data-kind]');
+    if (b) setArrowKind(b.dataset.kind);
+  });
+  arrowKinds.addEventListener('keydown', e => {
+    const i = kindButtons.findIndex(b => b.dataset.kind === state.arrowKind);
+    let j = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % kindButtons.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i + kindButtons.length - 1) % kindButtons.length;
+    if (j < 0) return;
+    e.preventDefault();
+    setArrowKind(kindButtons[j].dataset.kind, true);
+  });
 
   function formationButton(name) {
     pushHistory();
@@ -1579,10 +1741,31 @@
     live.textContent = `Equipos en ${name}`;
   }
 
-  document.getElementById('btnRombo').addEventListener('click', () => formationButton('rombo'));
-  document.getElementById('btnCuadrado').addEventListener('click', () => formationButton('cuadrado'));
+  const sysDlg = document.getElementById('sysDlg');
+  document.getElementById('btnSystem').addEventListener('click', () => {
+    if (state.mode !== 'move') setMode('move');
+    closeBenches();
+    sysDlg.showModal();
+  });
+  sysDlg.addEventListener('click', e => {
+    const b = e.target.closest('[data-sys]');
+    if (!b) return;
+    formationButton(b.dataset.sys);
+    sysDlg.close();
+  });
+  document.getElementById('sysClose').addEventListener('click', () => sysDlg.close());
+  sysDlg.addEventListener('close', () => { resetZoom(); document.getElementById('btnSystem').focus(); });
   btnMode.addEventListener('click', () => setMode(state.mode === 'draw' ? 'move' : 'draw'));
   btnUndo.addEventListener('click', undo);
+  btnRedo.addEventListener('click', redo);
+  // Control+Z deshace; Control+Y o Control+Mayúsculas+Z rehace (fuera de jugadas, ventanas y campos de texto).
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (player.play || document.querySelector('dialog[open]') || e.target instanceof HTMLInputElement) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+  });
   document.getElementById('btnClear').addEventListener('click', () => {
     if (!state.strokes.length) return;
     pushHistory();
@@ -2111,7 +2294,8 @@
     leavePlay();
     history.push(before);                    // Deshacer vuelve a la pizarra de antes
     if (history.length > HISTORY_MAX) history.shift();
-    btnUndo.disabled = false;
+    redoStack.length = 0;
+    updateUndoRedo();
     live.textContent = 'Jugada en la pizarra: ya puedes mover las fichas, dibujar o guardarla.';
     flashHint('Jugada en la pizarra: muévela, dibuja o guárdala.');
     document.getElementById('btnPlays').focus();
