@@ -215,7 +215,7 @@ works offline once opened. The interface is in Spanish.
 | --- | --- |
 | Drag a player or the ball | Moves it; several fingers move several players |
 | Tap a player, then a spot | Moves it there without dragging |
-| Long-press a player | Changes the shirt number |
+| Long-press a player | Changes the shirt number, or makes a court player the goalkeeper-player (portero-jugador): he wears the keeper's shirt, drawn dark with a dashed edge in his team's colour, to attack five against four. One per team |
 | Banquillo blanco / Banquillo naranja | Opens that team's bench (shirt numbers 6 to 24, behind its goal). Drag a substitute onto the court or tap it to bring it on; drop a player on the bench button to take it off |
 | Sistema | Lines both teams up in a diamond (1-2-1), a square (2-2), a 3-1 or a 4-0, and sits the substitutes down |
 | Dibujar | Draws arrows on the court until you tap it again. Pick the kind above the court: a solid line for a run (desmarque), a dashed line for a pass (pase), a wavy line for a dribble (conducción) |

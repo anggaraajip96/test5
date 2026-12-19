@@ -48,6 +48,7 @@ Four things are non-negotiable, and every new feature must keep them true:
 - Pinch zoom is allowed for low vision. Closing a dialog returns the page to normal size, and while zoomed the court accepts a pinch to zoom out.
 - Drawing mode with three kinds of arrow: run (solid), pass (dashed) and dribble (wavy).
 - Undo and redo that cover moves, formations, numbers and drawings.
+- A goalkeeper-player (portero-jugador) per team, set from the long-press dialog, for five against four.
 - A long-press that changes a player's shirt number.
 - Plays saved by name on the device.
 - Eight ready-made animated plays, two per family: set pieces, positional attack, breaking the press, and defending. Each step has one sentence of at most 90 characters, written in Spanish and English.

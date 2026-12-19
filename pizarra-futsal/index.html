@@ -378,6 +378,23 @@
     user-select: text;
   }
   dialog input:focus { outline: none; border-color: var(--graphite); box-shadow: 0 0 0 2px var(--graphite); }
+  .field-label { display: block; margin-bottom: 6px; font: 700 16px/1.3 var(--body); }
+  .pj {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    margin-top: 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--alu-edge);
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .pj[hidden] { display: none; }
+  .pj input { flex: none; width: 28px; min-height: 28px; height: 28px; padding: 0; margin: 0; accent-color: var(--graphite); }
+  .pj span { display: flex; flex-direction: column; font: 700 18px/1.25 var(--body); }
+  .pj small { font: 500 15px/1.35 var(--body); color: #3d4550; }
   .row { display: flex; gap: 10px; margin-top: 14px; }
   .row > * { flex: 1; }
   .row > .primary { flex: 1.5; }
@@ -583,7 +600,7 @@
 
   <div id="hint" class="note" hidden></div>
   <div id="toast" class="note" role="status" hidden>
-    <p>Toca un jugador y luego el sitio adonde va, o arrástralo. Mantén pulsado un jugador para cambiar su dorsal.</p>
+    <p>Toca un jugador y luego el sitio adonde va, o arrástralo. Mantén pulsado un jugador para cambiar su dorsal o hacerlo portero-jugador.</p>
     <button id="toastOk" type="button">Entendido</button>
   </div>
   <div id="install" class="note" role="region" aria-label="Instalar la pizarra" hidden>
@@ -656,11 +673,16 @@
 <dialog id="numDlg" aria-labelledby="numTitle">
   <form id="numForm" novalidate>
     <h2 id="numTitle">Dorsal</h2>
-    <input id="numInput" type="number" inputmode="numeric" min="1" max="99" step="1" autocomplete="off" aria-label="Número del dorsal" aria-describedby="numErr">
+    <label class="field-label" for="numInput">Dorsal</label>
+    <input id="numInput" type="number" inputmode="numeric" min="1" max="99" step="1" autocomplete="off" aria-describedby="numErr">
     <p id="numErr" class="err" hidden>Escribe un número entero del 1 al 99.</p>
+    <label id="pjRow" class="pj">
+      <input id="numPJ" type="checkbox">
+      <span>Portero-jugador<small>Lleva la camiseta del portero para atacar 5 contra 4.</small></span>
+    </label>
     <div class="row">
       <button id="numCancel" class="dbtn" type="button">Cancelar</button>
-      <button class="dbtn primary" type="submit">Cambiar dorsal</button>
+      <button class="dbtn primary" type="submit">Aplicar</button>
     </div>
   </form>
 </dialog>
@@ -1026,7 +1048,7 @@
   // ---------- fichas (imanes) ----------
   function labelFor(o) {
     if (o.kind === 'ball') return 'Balón';
-    return `${TEAMS[o.team].name} ${o.num}${o.gk ? ', portero' : ''}`;
+    return `${TEAMS[o.team].name} ${o.num}${o.gk ? ', portero' : o.pj ? ', portero-jugador' : ''}`;
   }
 
   // Halo de pulsación, medido en px de pantalla para que asome alrededor del dedo.
@@ -1066,25 +1088,29 @@
     }
     const R = view.rPlayer;
     const team = TEAMS[o.team];
-    const fill = o.gk ? GK_FILL : team.fill;
-    const edge = o.gk ? '#ffffff' : team.edge; // borde claro: contrasta con la pista
-    const ink = o.gk ? team.gkInk : team.ink;
-    const edgeW = R * 0.13;
+    // El portero-jugador lleva la camiseta del portero (grafito); su borde discontinuo
+    // del color del equipo lo distingue del portero de verdad.
+    const keeperShirt = o.gk || o.pj;
+    const fill = keeperShirt ? GK_FILL : team.fill;
+    const edge = o.pj ? team.fill : o.gk ? '#ffffff' : team.edge; // borde claro: contrasta con la pista
+    const ink = keeperShirt ? team.gkInk : team.ink;
+    const edgeW = o.pj ? R * 0.2 : R * 0.13;
+    const dash = o.pj ? { 'stroke-dasharray': `${R * 0.42} ${R * 0.24}` } : {};
     // La cara del imán (brillo y dorsal) se gira con la pantalla para leerse siempre derecha.
     const face = el('g', view.landscape ? { transform: 'rotate(-90)' } : {});
     g.appendChild(haloFor(o));
     if (team.shape === 'circle') {
       g.appendChild(el('circle', { class: 'ring', r: R + 5 / view.ppm, fill: 'none', stroke: MARKER, 'stroke-width': ringW }));
-      body.appendChild(el('circle', { r: R - edgeW / 2, fill, stroke: edge, 'stroke-width': edgeW }));
-      face.appendChild(el('ellipse', { cx: 0, cy: -R * 0.62, rx: R * 0.36, ry: R * 0.1, fill: '#fff', opacity: o.gk ? 0.18 : 0.4 }));
+      body.appendChild(el('circle', { r: R - edgeW / 2, fill, stroke: edge, 'stroke-width': edgeW, ...dash }));
+      face.appendChild(el('ellipse', { cx: 0, cy: -R * 0.62, rx: R * 0.36, ry: R * 0.1, fill: '#fff', opacity: keeperShirt ? 0.18 : 0.4 }));
     } else {
       const h = R * 0.9;
       g.appendChild(el('circle', { class: 'ring', r: h * 1.32 + 4 / view.ppm, fill: 'none', stroke: MARKER, 'stroke-width': ringW }));
       body.appendChild(el('rect', {
         x: -h + edgeW / 2, y: -h + edgeW / 2, width: 2 * h - edgeW, height: 2 * h - edgeW, rx: h * 0.3,
-        fill, stroke: edge, 'stroke-width': edgeW,
+        fill, stroke: edge, 'stroke-width': edgeW, ...dash,
       }));
-      face.appendChild(el('rect', { x: -h * 0.4, y: -h * 0.74, width: h * 0.8, height: h * 0.14, rx: h * 0.07, fill: '#fff', opacity: o.gk ? 0.18 : 0.7 }));
+      face.appendChild(el('rect', { x: -h * 0.4, y: -h * 0.74, width: h * 0.8, height: h * 0.14, rx: h * 0.07, fill: '#fff', opacity: keeperShirt ? 0.18 : 0.7 }));
     }
     const t = el('text', {
       'text-anchor': 'middle', dy: '0.36em', fill: ink,
@@ -1100,6 +1126,14 @@
     o.x = clamp(x, 0, W);
     o.y = clamp(y, 0, H);
     o.el.setAttribute('transform', `translate(${r3(o.x)} ${r3(o.y)})`);
+  }
+
+  function setPJ(p, on) {
+    on = !!on && !p.gk;
+    if (p.pj === on) return;
+    p.pj = on;
+    drawToken(p);
+    p.el.setAttribute('aria-label', labelFor(p));
   }
 
   function setNum(p, n) {
@@ -1129,7 +1163,7 @@
   function buildTokens() {
     for (const team of ['A', 'B']) {
       for (let i = 0; i < SQUAD; i++) {
-        const p = { id: team + (i + 1), kind: 'player', team, gk: i === 0, index: i, num: i + 1, x: 0, y: 0, bench: false };
+        const p = { id: team + (i + 1), kind: 'player', team, gk: i === 0, pj: false, index: i, num: i + 1, x: 0, y: 0, bench: false };
         state.players.push(p);
         makeTokenEl(p);
         setBench(p, i >= STARTERS, true);
@@ -1344,7 +1378,7 @@
 
   function capture() {
     return {
-      players: state.players.map(p => ({ id: p.id, x: p.x, y: p.y, num: p.num, bench: p.bench })),
+      players: state.players.map(p => ({ id: p.id, x: p.x, y: p.y, num: p.num, bench: p.bench, pj: p.pj })),
       ball: { x: state.ball.x, y: state.ball.y },
       strokes: state.strokes.map(s => ({ k: s.k, p: s.p.map(pt => [pt[0], pt[1]]) })),
     };
@@ -1356,8 +1390,9 @@
     for (const p of state.players) {
       const saved = savedById.get(p.id);
       // Las jugadas guardadas antes del banquillo solo traen a los cinco de cada equipo.
-      if (!saved) { setBench(p, p.index >= STARTERS, true); continue; }
+      if (!saved) { setBench(p, p.index >= STARTERS, true); setPJ(p, false); continue; }
       setBench(p, !!saved.bench, true);
+      setPJ(p, saved.pj === true);
       setPos(p, Number(saved.x), Number(saved.y));
       const n = Number(saved.num);
       if (Number.isInteger(n) && n >= 1 && n <= 99) setNum(p, n);
@@ -1426,7 +1461,7 @@
     if (state.mode !== 'draw' && state.selected) {
       const who = state.selected.kind === 'ball' ? 'el balón' : `al ${labelFor(state.selected)}`;
       msg = `Toca el campo para mover ${who}.`;
-      if (state.selected.kind === 'player') msg += ' Toca su banquillo para sentarlo. Mantén pulsado para cambiar el dorsal.';
+      if (state.selected.kind === 'player') msg += ' Toca su banquillo para sentarlo. Mantén pulsado para el dorsal o el portero-jugador.';
     }
     hint.textContent = msg;
     hint.hidden = !msg;
@@ -1578,7 +1613,7 @@
           try { svg.releasePointerCapture(d.pointerId); } catch (_) { /* ya liberado */ }
           vibrate(30);
           select(null);
-          openNumberDialog(obj);
+          openNumberDialog(obj, true);
         }, LONG_PRESS_MS);
       }
     }
@@ -1779,15 +1814,30 @@
   const numForm = document.getElementById('numForm');
   const numInput = document.getElementById('numInput');
   const numErr = document.getElementById('numErr');
+  const numPJ = document.getElementById('numPJ');
+  const pjRow = document.getElementById('pjRow');
   let numTarget = null;
+  // Tras una pulsación larga el dedo sigue apoyado: al levantarlo, el navegador manda un
+  // clic a lo que quede debajo en la ventana (Aplicar, Cancelar, la casilla). Ese clic se ignora.
+  let swallowLiftClick = false;
+  document.addEventListener('pointerdown', () => { swallowLiftClick = false; }, true);
+  numDlg.addEventListener('click', e => {
+    if (!swallowLiftClick) return;
+    swallowLiftClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
 
-  function openNumberDialog(p) {
+  function openNumberDialog(p, fromPress = false) {
+    swallowLiftClick = fromPress;
     numTarget = p;
     numInput.value = p.num;
     numErr.hidden = true;
     numInput.removeAttribute('aria-invalid');
     const team = TEAMS[p.team].name.toLowerCase();
-    document.getElementById('numTitle').textContent = p.gk ? `Dorsal del portero ${team}` : `Dorsal del ${team} ${p.num}`;
+    document.getElementById('numTitle').textContent = p.gk ? `Portero ${team}` : `Jugador ${team} ${p.num}`;
+    pjRow.hidden = p.gk;            // el portero ya lleva su camiseta
+    numPJ.checked = !!p.pj;
     numDlg.showModal();
     numInput.focus();
     numInput.select();
@@ -1802,9 +1852,18 @@
       numInput.setAttribute('aria-invalid', 'true');
       return;
     }
-    if (numTarget && numTarget.num !== v) {
+    const p = numTarget;
+    if (!p) { numDlg.close(); return; }
+    const pj = !p.gk && numPJ.checked;
+    if (p.num !== v || p.pj !== pj) {
       pushHistory();
-      setNum(numTarget, v);
+      if (p.num !== v) setNum(p, v);
+      if (p.pj !== pj) {
+        // Solo uno por equipo: el anterior vuelve a su camiseta.
+        if (pj) for (const q of state.players) if (q !== p && q.team === p.team && q.pj) setPJ(q, false);
+        setPJ(p, pj);
+        live.textContent = pj ? `${labelFor(p)}` : `${TEAMS[p.team].name} ${p.num} ya no es portero-jugador`;
+      }
     }
     numDlg.close();
   });
@@ -2236,6 +2295,7 @@
     closeBenches();
     for (const p of state.players) {
       setNum(p, p.index + 1);
+      setPJ(p, false);
       setBench(p, p.index >= STARTERS, true);
     }
     renderBench();
