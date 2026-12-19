@@ -216,6 +216,7 @@ works offline once opened. The interface is in Spanish.
 | Drag a player or the ball | Moves it; several fingers move several players |
 | Tap a player, then a spot | Moves it there without dragging |
 | Long-press a player | Changes the shirt number |
+| Banquillo blanco / Banquillo naranja | Opens that team's bench (shirt numbers 6 to 24, behind its goal). Drag a substitute onto the court or tap it to bring it on; drop a player on the bench button to take it off |
 | Rombo / Cuadrado | Resets both teams to a diamond or a square |
 | Dibujar | Draws arrows on the court until you tap it again |
 | Deshacer | Undoes the last move, formation, number or drawing |

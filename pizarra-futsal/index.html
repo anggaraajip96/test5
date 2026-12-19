@@ -64,11 +64,80 @@
     flex: 1;
     min-width: 0;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
     padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left));
   }
-  #pitch { display: block; width: 100%; height: 100%; touch-action: none; }
+  #pitch { display: block; order: 1; flex: 1 1 0; width: 100%; min-height: 0; touch-action: none; }
+  /* Con la página ampliada, pellizcar sobre el campo la reduce: si no, no habría forma de volver. */
+  .zoomed #pitch { touch-action: pinch-zoom; }
   #pitch.drawing { cursor: crosshair; }
   #pitch .token { cursor: grab; outline: none; }
+  #pitch .token.benched { display: none; }
+
+  /* ---------- banquillos: uno detrás de cada portería ---------- */
+  .bench-handle {
+    flex: none;
+    align-self: center;
+    display: flex; align-items: center; gap: 10px;
+    min-height: 42px; margin: 0;
+    padding: 0 18px;
+    border: 1.5px solid #6b737c; border-bottom-width: 3px; border-radius: 22px;
+    background: #fff; color: var(--graphite);
+    font: 700 16px/1.1 var(--body);
+    touch-action: manipulation; cursor: pointer;
+  }
+  #benchHandleB { order: 0; }
+  #benchHandleA { order: 2; }
+  .bench-handle:focus-visible { outline: 3px solid var(--graphite); outline-offset: 2px; }
+  .bench-handle[aria-expanded="true"] { background: var(--alu-light); }
+  .bench-handle .count {
+    min-width: 28px; padding: 3px 7px; border-radius: 12px;
+    background: var(--graphite); color: #fff; font-size: 14px; text-align: center;
+  }
+  /* Mientras se arrastra un jugador, su banquillo avisa de que se le puede soltar ahí. */
+  .bench-handle.drop-target { border-style: dashed; border-bottom-width: 1.5px; }
+  .bench-handle.drop-hover { background: var(--marker); border-color: #8a7300; border-style: solid; }
+  .chip { width: 20px; height: 20px; flex: none; border: 2.5px solid; }
+  .chip.a { border-radius: 50%; background: #ff6a13; border-color: #fff; box-shadow: 0 0 0 1px #6b737c; }
+  .chip.b { border-radius: 5px; background: #f7f7f4; border-color: #8f979f; }
+  body.playing .bench-handle { visibility: hidden; }
+
+  .bench-panel {
+    position: absolute; z-index: 4;
+    left: 10px; right: 10px;
+    max-height: calc(100% - 70px); overflow-y: auto;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--alu-edge); border-radius: 14px;
+    background: var(--alu);
+    box-shadow: 0 8px 24px rgba(20, 28, 38, .35), inset 0 2px 0 rgba(255,255,255,.55);
+  }
+  .bench-panel[hidden] { display: none; }
+  #benchPanelB { top: calc(max(8px, env(safe-area-inset-top)) + 50px); }
+  #benchPanelA { bottom: 56px; }
+  .bench-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .bench-head h2 { font: 700 18px/1.2 var(--body); }
+  .bench-close {
+    min-height: 44px; padding: 0 16px; border: 1.5px solid #6b737c; border-radius: 10px;
+    background: #fff; color: var(--graphite); font: 700 16px/1 var(--body); cursor: pointer;
+  }
+  .bench-close:focus-visible { outline: 3px solid var(--graphite); outline-offset: 2px; }
+  .bench-help { margin: 4px 0 8px; font: 500 15px/1.35 var(--body); color: var(--graphite-soft); }
+  .bench-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bench-token {
+    width: 48px; height: 48px; display: grid; place-items: center;
+    border: 0; border-radius: 10px; background: transparent;
+    touch-action: none; cursor: grab;
+  }
+  .bench-token span {
+    width: 42px; height: 42px; display: grid; place-items: center;
+    border: 3px solid; font: 800 24px/1 var(--display); color: #15181c;
+    box-shadow: 0 1px 2px rgba(6, 22, 44, .45);
+  }
+  .bench-token.a span { border-radius: 50%; background: #ff6a13; border-color: #fff; }
+  .bench-token.b span { border-radius: 9px; background: #f7f7f4; border-color: #8f979f; }
+  .bench-token:focus-visible { outline: 3px solid var(--graphite); outline-offset: 1px; }
+  .bench-empty { font: 500 15px/1.35 var(--body); color: var(--graphite-soft); }
   #pitch .token .ring { display: none; }
   #pitch .token.selected .ring,
   #pitch .token:focus-visible .ring { display: inline; }
@@ -119,8 +188,13 @@
     box-shadow: 0 4px 14px rgba(20, 28, 38, .35);
   }
   /* El aviso va en la mitad de la pizarra contraria a la ficha elegida, para no taparla. */
-  #hint { top: max(14px, calc(env(safe-area-inset-top) + 8px)); pointer-events: none; }
-  #hint.at-bottom { top: auto; bottom: 18px; }
+  /* Por debajo y por encima de los botones de banquillo, para no taparlos. */
+  #hint { top: calc(max(8px, env(safe-area-inset-top)) + 52px); pointer-events: none; }
+  #hint.at-bottom { top: auto; bottom: 58px; }
+  @media (orientation: landscape) {
+    #hint { top: max(14px, calc(env(safe-area-inset-top) + 8px)); }
+    #hint.at-bottom { bottom: 18px; }
+  }
   /* Consejo de primer uso: fijo a la pantalla para que siempre quepa, también con zoom. */
   #toast {
     position: fixed;
@@ -209,7 +283,19 @@
   /* En horizontal: pizarra tumbada y bandeja en columna a la derecha. */
   @media (orientation: landscape) {
     body { flex-direction: row; }
-    #stage { padding: max(6px, env(safe-area-inset-top)) 10px max(6px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+    #stage { flex-direction: row; padding: max(6px, env(safe-area-inset-top)) 10px max(6px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+    /* Tumbada, la portería naranja queda a la izquierda y la blanca a la derecha. */
+    #benchHandleA { order: 0; }
+    #benchHandleB { order: 2; }
+    .bench-handle {
+      writing-mode: vertical-rl; min-height: 0; min-width: 44px; margin: 0 2px; padding: 18px 0;
+      border-bottom-width: 1.5px; border-right-width: 3px;
+    }
+    #benchHandleA { transform: rotate(180deg); border-right-width: 1.5px; border-left-width: 3px; }
+    .bench-handle .count { padding: 7px 3px; min-width: 0; min-height: 28px; }
+    .bench-panel { top: 8px; bottom: 8px; max-height: none; width: min(48%, 340px); }
+    #benchPanelA { left: 62px; right: auto; bottom: 8px; }
+    #benchPanelB { right: 62px; left: auto; top: 8px; }
     .tray {
       padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 8px;
       border-top: 0;
@@ -376,7 +462,23 @@
 
 <main id="stage">
   <h1 class="sr-only">Pizarra de fútbol sala</h1>
-  <svg id="pitch" viewBox="-2 -2.2 24 44.4" preserveAspectRatio="xMidYMid meet"
+  <button id="benchHandleB" class="bench-handle" type="button" data-team="B" aria-expanded="false" aria-controls="benchPanelB">
+    <span class="chip b" aria-hidden="true"></span><span>Banquillo blanco</span><span class="count" aria-hidden="true"></span>
+  </button>
+  <button id="benchHandleA" class="bench-handle" type="button" data-team="A" aria-expanded="false" aria-controls="benchPanelA">
+    <span class="chip a" aria-hidden="true"></span><span>Banquillo naranja</span><span class="count" aria-hidden="true"></span>
+  </button>
+  <section id="benchPanelB" class="bench-panel" data-team="B" aria-labelledby="benchTitleB" hidden>
+    <div class="bench-head"><h2 id="benchTitleB">Banquillo blanco</h2><button class="bench-close" type="button">Cerrar</button></div>
+    <p class="bench-help">Arrastra un jugador al campo, o tócalo para que entre.</p>
+    <div class="bench-grid" role="group" aria-label="Suplentes del equipo blanco"></div>
+  </section>
+  <section id="benchPanelA" class="bench-panel" data-team="A" aria-labelledby="benchTitleA" hidden>
+    <div class="bench-head"><h2 id="benchTitleA">Banquillo naranja</h2><button class="bench-close" type="button">Cerrar</button></div>
+    <p class="bench-help">Arrastra un jugador al campo, o tócalo para que entre.</p>
+    <div class="bench-grid" role="group" aria-label="Suplentes del equipo naranja"></div>
+  </section>
+  <svg id="pitch" viewBox="-2 -1.3 24 42.6" preserveAspectRatio="xMidYMid meet"
        role="group" aria-label="Pizarra con el campo de fútbol sala" aria-describedby="kbdHelp">
     <defs>
       <linearGradient id="alu" x1="0" y1="0" x2="1" y2="1">
@@ -440,7 +542,7 @@
       <button id="installGo" class="go" type="button">Instalar</button>
     </div>
   </div>
-  <p id="kbdHelp" class="sr-only">Usa Tabulador para elegir una ficha y las flechas para moverla; con Mayúsculas avanza 2 metros. Intro cambia el dorsal de un jugador.</p>
+  <p id="kbdHelp" class="sr-only">Usa Tabulador para elegir una ficha y las flechas para moverla; con Mayúsculas avanza 2 metros. Intro cambia el dorsal de un jugador y Suprimir lo sienta en el banquillo.</p>
   <div id="live" class="sr-only" aria-live="polite"></div>
 </main>
 
@@ -549,9 +651,11 @@
   const MOVE_THRESHOLD_PX = 8;
   document.documentElement.style.setProperty('--press-ms', LONG_PRESS_MS + 'ms');
   // Tamaños mínimos en pantalla (px CSS), sea cual sea el móvil.
-  const MIN_PLAYER_PX = 34;
+  const MIN_PLAYER_PX = 42;
   const MIN_BALL_PX = 18;
-  const MIN_PICK_RADIUS_PX = 24;   // zona táctil de 48 px de diámetro
+  const MIN_PICK_RADIUS_PX = 28;   // zona táctil de 56 px de diámetro
+  const SQUAD = 24;                // dorsales 1-5 en el campo, 6-24 en el banquillo
+  const STARTERS = 5;
   const MIN_STROKE_PX = 4;
   const KEY_STEP = 0.5, KEY_STEP_BIG = 2;
   const HISTORY_MAX = 60;
@@ -823,6 +927,23 @@
   }
   document.addEventListener('visibilitychange', keepAwake);
 
+  // ---------- zoom con dos dedos ----------
+  // Se permite ampliar (para quien ve mal), pero el campo no deja pellizcar porque
+  // con dos dedos se mueven dos fichas. Para no quedarse atascado ampliado:
+  // al cerrar una ventana se vuelve al tamaño normal, y mientras la página está
+  // ampliada el campo acepta el pellizco para reducirla.
+  const viewportMeta = document.querySelector('meta[name="viewport"]');
+  const VIEWPORT = viewportMeta.content;
+  const zoomedIn = () => !!window.visualViewport && visualViewport.scale > 1.01;
+  function resetZoom() {
+    if (!zoomedIn()) return;
+    // Limitar la escala un momento obliga al navegador a volver a 1; después se vuelve a permitir.
+    viewportMeta.content = VIEWPORT + ', maximum-scale=1';
+    setTimeout(() => { viewportMeta.content = VIEWPORT; }, 400);
+  }
+  function trackZoom() { document.documentElement.classList.toggle('zoomed', zoomedIn()); }
+  if (window.visualViewport) visualViewport.addEventListener('resize', trackZoom);
+
   // ---------- fichas (imanes) ----------
   function labelFor(o) {
     if (o.kind === 'ball') return 'Balón';
@@ -834,7 +955,7 @@
   function haloFor(o) {
     const px = 1 / view.ppm;
     const halo = el('g', { class: 'halo', 'aria-hidden': 'true' });
-    const r = (o.kind === 'ball' ? 30 : 38) * px;
+    const r = (o.kind === 'ball' ? 30 : 42) * px;
     halo.appendChild(el('circle', { r, fill: '#ffffff', 'fill-opacity': 0.3, stroke: '#ffffff', 'stroke-opacity': 0.85, 'stroke-width': 2 * px }));
     if (o.kind === 'player') {
       // Empieza arriba en la pantalla, también con la pista girada.
@@ -928,13 +1049,15 @@
 
   function buildTokens() {
     for (const team of ['A', 'B']) {
-      for (let i = 0; i < 5; i++) {
-        const p = { id: team + (i + 1), kind: 'player', team, gk: i === 0, index: i, num: i + 1, x: 0, y: 0 };
+      for (let i = 0; i < SQUAD; i++) {
+        const p = { id: team + (i + 1), kind: 'player', team, gk: i === 0, index: i, num: i + 1, x: 0, y: 0, bench: false };
         state.players.push(p);
         makeTokenEl(p);
+        setBench(p, i >= STARTERS, true);
       }
     }
     makeTokenEl(state.ball);
+    renderBench();
   }
 
   // Ficha más cercana al dedo dentro de su zona táctil (no la que está pintada encima):
@@ -943,13 +1066,169 @@
     let best = null, bestD = Infinity;
     const busy = new Set([...drags.values()].map(d => d.obj));
     for (const o of allTokens()) {
-      if (busy.has(o)) continue;
+      if (busy.has(o) || o.bench) continue;
       const p = toClient(o.x, o.y);
       const d = Math.hypot(p.x - cx, p.y - cy);
       const R = (o.kind === 'ball' ? view.rBall : view.rPlayer) * view.ppm;
       if (d <= Math.max(MIN_PICK_RADIUS_PX, R + 8) && d < bestD) { best = o; bestD = d; }
     }
     return best;
+  }
+
+  // ---------- banquillos ----------
+  // Del 6 al 24 de cada equipo esperan en un banquillo plegable detrás de su portería.
+  // Se sacan arrastrándolos (o tocándolos) y se sientan soltándolos sobre el botón del banquillo.
+  const benchHandles = { A: document.getElementById('benchHandleA'), B: document.getElementById('benchHandleB') };
+  const benchPanels = { A: document.getElementById('benchPanelA'), B: document.getElementById('benchPanelB') };
+  const TEAM_WORD = { A: 'naranja', B: 'blanco' };
+  let benchPress = null;
+
+  function setBench(p, on, quiet = false) {
+    p.bench = on;
+    p.el.classList.toggle('benched', on);
+    if (on) p.el.setAttribute('aria-hidden', 'true'); else p.el.removeAttribute('aria-hidden');
+    p.el.setAttribute('tabindex', on || document.body.classList.contains('playing') ? '-1' : '0');
+    if (on && state.selected === p) select(null);
+    if (!quiet) renderBench();
+  }
+
+  function renderBench() {
+    for (const team of ['A', 'B']) {
+      const list = state.players.filter(p => p.team === team && p.bench).sort((a, b) => a.num - b.num);
+      const grid = benchPanels[team].querySelector('.bench-grid');
+      grid.replaceChildren(...list.map(p => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'bench-token ' + team.toLowerCase();
+        b.dataset.id = p.id;
+        b.setAttribute('aria-label', `${labelFor(p)}: sacar al campo`);
+        const face = document.createElement('span');
+        face.setAttribute('aria-hidden', 'true');
+        face.textContent = String(p.num);
+        b.appendChild(face);
+        return b;
+      }));
+      if (!list.length) {
+        const empty = document.createElement('p');
+        empty.className = 'bench-empty';
+        empty.textContent = 'No queda nadie en el banquillo: todos están en el campo.';
+        grid.appendChild(empty);
+      }
+      const h = benchHandles[team];
+      h.querySelector('.count').textContent = String(list.length);
+      h.setAttribute('aria-label', `Banquillo ${TEAM_WORD[team]}, ${list.length === 1 ? '1 suplente' : list.length + ' suplentes'}`);
+    }
+  }
+
+  function openBench(team) {
+    for (const t of ['A', 'B']) {
+      benchPanels[t].hidden = t !== team;
+      benchHandles[t].setAttribute('aria-expanded', String(t === team));
+    }
+  }
+  function closeBenches() { openBench(null); }
+
+  function overHandle(team, cx, cy) {
+    const r = benchHandles[team].getBoundingClientRect();
+    const m = 12;   // un poco de holgura: se suelta con el dedo encima
+    return cx >= r.left - m && cx <= r.right + m && cy >= r.top - m && cy <= r.bottom + m;
+  }
+  function markDrop(team) {
+    for (const t of ['A', 'B']) {
+      benchHandles[t].classList.toggle('drop-target', t === team);
+      if (t !== team) benchHandles[t].classList.remove('drop-hover');
+    }
+  }
+
+  function sendToBench(p) {
+    setBench(p, true);
+    live.textContent = `${labelFor(p)} al banquillo`;
+  }
+
+  // Sitio libre para quien entra: en su mitad, junto a la banda (zona de cambios).
+  function freeSpot(team) {
+    const need = view.rPlayer * 2;
+    const ys = team === 'A' ? [24, 27, 30, 33, 21] : [16, 13, 10, 7, 19];
+    for (const x of [1.8, 4.5, 7.2]) {
+      for (const y of ys) {
+        const busy = allTokens().some(o => !o.bench && Math.hypot(o.x - x, o.y - y) < need);
+        if (!busy) return [x, y];
+      }
+    }
+    return [1.8, ys[0]];
+  }
+
+  function enterFromBench(p, focus) {
+    pushHistory();
+    closeBenches();
+    setBench(p, false);
+    const [x, y] = freeSpot(p.team);
+    setPos(p, x, y);
+    restoreOrder();
+    select(p);                      // queda elegido: tocar el campo lo lleva a su sitio
+    if (focus) p.el.focus({ preventScroll: true });
+    live.textContent = `${labelFor(p)} entra en el campo`;
+  }
+
+  for (const team of ['A', 'B']) {
+    benchHandles[team].addEventListener('click', () => {
+      const s = state.selected;
+      if (s && s.kind === 'player' && s.team === team) {   // tocar ficha y luego su banquillo: se sienta
+        pushHistory();
+        sendToBench(s);
+        return;
+      }
+      if (benchPanels[team].hidden) {
+        select(null);
+        openBench(team);
+        const first = benchPanels[team].querySelector('.bench-token');
+        if (first) first.focus({ preventScroll: true });
+      } else closeBenches();
+    });
+    const panel = benchPanels[team];
+    panel.querySelector('.bench-close').addEventListener('click', () => {
+      closeBenches();
+      benchHandles[team].focus();
+    });
+    panel.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      closeBenches();
+      benchHandles[team].focus();
+    });
+    // Toque o Intro: entra en el campo. Arrastre: sale del banquillo pegado al dedo.
+    panel.addEventListener('click', e => {
+      const b = e.target.closest('.bench-token');
+      if (b) enterFromBench(findObj(b.dataset.id), e.detail === 0);
+    });
+    panel.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.bench-token');
+      if (!b || e.button > 0) return;
+      benchPress = { p: findObj(b.dataset.id), pointerId: e.pointerId, sx: e.clientX, sy: e.clientY };
+    });
+    panel.addEventListener('pointermove', e => {
+      const bp = benchPress;
+      if (!bp || bp.pointerId !== e.pointerId) return;
+      if (Math.hypot(e.clientX - bp.sx, e.clientY - bp.sy) < MOVE_THRESHOLD_PX) return;
+      benchPress = null;
+      const p = bp.p;
+      try { svg.setPointerCapture(e.pointerId); } catch (_) { /* el puntero sigue llegando al campo */ }
+      pushHistory();
+      closeBenches();
+      setBench(p, false);
+      const pt = fromClient(e.clientX, e.clientY);
+      setPos(p, pt.x, pt.y);
+      layerTokens.appendChild(p.el);
+      p.el.classList.add('pressed', 'lifted');
+      markDrop(p.team);
+      drags.set(e.pointerId, {
+        obj: p, pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, start: [pt.x, pt.y],
+        moved: true, timer: null, dx: 0, dy: 0,
+      });
+    });
+    const release = e => { if (benchPress && benchPress.pointerId === e.pointerId) benchPress = null; };
+    panel.addEventListener('pointerup', release);
+    panel.addEventListener('pointercancel', release);
   }
 
   // ---------- disposición (vertical / horizontal y tamaños) ----------
@@ -959,7 +1238,8 @@
     const land = landscapeMQ.matches;
     if (land !== view.landscape) cancelInteractions();
     view.landscape = land;
-    svg.setAttribute('viewBox', land ? '-2.2 -2 44.4 24' : '-2 -2.2 24 44.4');
+    // Detrás de las porterías el marco se recorta: ahí van los botones de banquillo.
+    svg.setAttribute('viewBox', land ? '-1.3 -2 42.6 24' : '-2 -1.3 24 42.6');
     if (land) world.setAttribute('transform', 'translate(40 0) rotate(90)');
     else world.removeAttribute('transform');
     const m = world.getScreenCTM();
@@ -983,7 +1263,7 @@
 
   function capture() {
     return {
-      players: state.players.map(p => ({ id: p.id, x: p.x, y: p.y, num: p.num })),
+      players: state.players.map(p => ({ id: p.id, x: p.x, y: p.y, num: p.num, bench: p.bench })),
       ball: { x: state.ball.x, y: state.ball.y },
       strokes: state.strokes.map(s => s.map(pt => [pt[0], pt[1]])),
     };
@@ -991,13 +1271,17 @@
 
   function restore(snap) {
     cancelInteractions();
-    for (const saved of snap.players || []) {
-      const p = state.players.find(q => q.id === saved.id);
-      if (!p) continue;
+    const savedById = new Map((snap.players || []).map(q => [q.id, q]));
+    for (const p of state.players) {
+      const saved = savedById.get(p.id);
+      // Las jugadas guardadas antes del banquillo solo traen a los cinco de cada equipo.
+      if (!saved) { setBench(p, p.index >= STARTERS, true); continue; }
+      setBench(p, !!saved.bench, true);
       setPos(p, Number(saved.x), Number(saved.y));
       const n = Number(saved.num);
       if (Number.isInteger(n) && n >= 1 && n <= 99) setNum(p, n);
     }
+    renderBench();
     if (snap.ball) setPos(state.ball, Number(snap.ball.x), Number(snap.ball.y));
     state.strokes = Array.isArray(snap.strokes)
       ? snap.strokes.filter(s => Array.isArray(s) && s.length >= 2).map(s => s.map(pt => [Number(pt[0]), Number(pt[1])]))
@@ -1038,7 +1322,7 @@
     else if (state.selected) {
       const who = state.selected.kind === 'ball' ? 'el balón' : `al ${labelFor(state.selected)}`;
       msg = `Toca el campo para mover ${who}.`;
-      if (state.selected.kind === 'player') msg += ' Mantén pulsado para cambiar el dorsal.';
+      if (state.selected.kind === 'player') msg += ' Toca su banquillo para sentarlo. Mantén pulsado para cambiar el dorsal.';
     }
     hint.textContent = msg;
     hint.hidden = !msg;
@@ -1065,6 +1349,7 @@
       if (d.obj) d.obj.el.classList.remove('lifted', 'pressed');
     }
     drags.clear();
+    markDrop(null);
     liveStrokes.clear();
     layerLive.replaceChildren();
     restoreOrder();
@@ -1075,9 +1360,13 @@
     select(null);
     const f = FORMATIONS[name];
     for (const p of state.players) {
+      const starter = p.index < STARTERS;
+      setBench(p, !starter, true);
+      if (!starter) continue;
       const [x, y] = f[p.index];
       setPos(p, x, p.team === 'A' ? y : H - y);
     }
+    renderBench();
     setPos(state.ball, 10, 20);
     restoreOrder();
   }
@@ -1187,11 +1476,13 @@
         select(null);
         layerTokens.appendChild(d.obj.el); // la ficha arrastrada pasa por encima
         d.obj.el.classList.add('lifted');
+        if (d.obj.kind === 'player') markDrop(d.obj.team);
       }
     }
     if (d.obj) {
       const pt = fromClient(e.clientX, e.clientY);
       setPos(d.obj, pt.x + d.dx, pt.y + d.dy);
+      if (d.obj.kind === 'player') benchHandles[d.obj.team].classList.toggle('drop-hover', overHandle(d.obj.team, e.clientX, e.clientY));
     }
   });
 
@@ -1214,6 +1505,11 @@
     clearTimeout(d.timer);
     drags.delete(e.pointerId);
     if (d.obj) d.obj.el.classList.remove('lifted', 'pressed');
+    if (d.moved && d.obj && d.obj.kind === 'player') {
+      markDrop(null);
+      // Soltado sobre su banquillo: se sienta (el historial ya se guardó al empezar a arrastrar).
+      if (e.type === 'pointerup' && overHandle(d.obj.team, e.clientX, e.clientY)) sendToBench(d.obj);
+    }
     if (!drags.size) restoreOrder();
     if (e.type !== 'pointerup' || d.moved) return;
     // Toque sin arrastre: alternativa al arrastre (tocar ficha y luego destino).
@@ -1254,6 +1550,11 @@
     } else if ((e.key === 'Enter' || e.key === ' ') && o.kind === 'player') {
       e.preventDefault();
       openNumberDialog(o);
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && o.kind === 'player') {
+      e.preventDefault();
+      pushHistory();
+      sendToBench(o);
+      benchHandles[o.team].focus();
     } else if (e.key === 'Escape') {
       select(null);
     }
@@ -1325,7 +1626,7 @@
     numDlg.close();
   });
   document.getElementById('numCancel').addEventListener('click', () => numDlg.close());
-  numDlg.addEventListener('close', () => { numTarget = null; });
+  numDlg.addEventListener('close', () => { numTarget = null; resetZoom(); });
 
   // ---------- jugadas ----------
   const playsDlg = document.getElementById('playsDlg');
@@ -1471,6 +1772,7 @@
     lastTab.focus();
   });
   document.getElementById('playsClose').addEventListener('click', () => playsDlg.close());
+  playsDlg.addEventListener('close', resetZoom);
 
   saveForm.addEventListener('submit', e => {
     e.preventDefault();
@@ -1732,7 +2034,7 @@
   }
 
   function setTokensFocusable(on) {
-    for (const o of allTokens()) o.el.setAttribute('tabindex', on ? '0' : '-1');
+    for (const o of allTokens()) o.el.setAttribute('tabindex', on && !o.bench ? '0' : '-1');
   }
 
   function enterPlay(play) {
@@ -1748,7 +2050,12 @@
     player.auto = false;
     state.strokes = [];
     renderStrokes();
-    for (const p of state.players) setNum(p, p.index + 1);
+    closeBenches();
+    for (const p of state.players) {
+      setNum(p, p.index + 1);
+      setBench(p, p.index >= STARTERS, true);
+    }
+    renderBench();
     document.body.classList.add('playing');
     setTokensFocusable(false);
     applyFrame(player.frames[0]);
