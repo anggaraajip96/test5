@@ -130,6 +130,39 @@ often jumps between detections:
 These are heuristics, not event annotations. A false ball detection that stays
 still next to a player for 0.3 s still makes that player the owner.
 
+### Automatic calibration
+
+When the camera keeps the centre circle in view, `calibrate-auto` writes the
+calibration without clicks:
+
+```sh
+uv run --no-editable --extra extract pitch-replay calibrate-auto COURT.mp4 -o build/calibration.json --pitch-size 40x20 --start 1280 --end 1310
+```
+
+It looks for the centre circle and the halfway line in the first 5 s (dark
+lines first, then light ones: in a multi-sport hall the futsal court is usually
+the one painted dark, and a basketball circle would fit at the wrong size). The
+circle and its diameter fix the court up to its depth; the painted end of the
+halfway line on the far touchline fixes that. From that anchor frame it follows
+the camera with SIFT matches every 0.5 s, both ways, and on each keyframe
+(every `--every` seconds, default 2) checks that the projected circle and
+halfway line land on line pixels. It stops where fewer than 35% do, which is
+usually a fast pan towards a goal. Matches that stay put inside one small patch
+while the rest of the picture moves, such as a burnt-in timestamp, are ignored.
+Video wider than 1920 px is analysed at 1920 px.
+
+It prints the time span it covers and, when that is shorter than the clip, the
+`extract --start --end` to use. Next to the calibration it writes
+`NAME_check.jpg` with the fitted lines drawn on every keyframe: look at it
+before extracting. The file is an ordinary calibration, so `calibrate` can open
+it to fix a keyframe by hand.
+
+Limits: the circle and the halfway line must both be visible at the start; the
+far touchline must show where the halfway line meets it; and accuracy falls
+away from the centre circle, so positions near the goals can be off by a metre
+or more. Views of one goal, where the posts, goal line and corner lie on one
+line, cannot be calibrated this way.
+
 ## Detection, roles and ball
 
 Default: RF-DETR Nano COCO at 768, person confidence 0.3, ball 0.15, batches of

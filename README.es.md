@@ -230,6 +230,9 @@ Para fútbol sala, añade `--pitch futsal` (y `--pitch-size LENGTHxWIDTH` si la
 pista no mide 40×20) a `calibrate`; la extracción, la repetición y las
 estadísticas usarán entonces las marcas de fútbol sala. Consulta
 [la guía paso a paso](docs/extract.md#futsal).
+Si el círculo central se ve en el vídeo, `pitch-replay calibrate-auto YOUR_CLIP.mp4
+-o build/calibration.json` calibra un clip de fútbol sala sin clics y deja al
+lado una imagen de comprobación ([cómo funciona](docs/extract.md#automatic-calibration)).
 
 Usa tu propio vídeo; sus derechos son responsabilidad tuya. La línea de banda
 lejana es y negativa, en la parte superior del campo renderizado; la cercana es

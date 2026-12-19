@@ -72,6 +72,26 @@ def _parser():
             p.add_argument("--heatmap", choices=("home", "away"))
             p.add_argument("--no-hud", action="store_true")
 
+    auto = sub.add_parser(
+        "calibrate-auto",
+        help="calibrate from the centre circle and halfway line, without clicks",
+    )
+    auto.add_argument("video", type=Path)
+    auto.add_argument("-o", type=Path, required=True)
+    auto.add_argument("--start", type=float, default=0.0)
+    auto.add_argument("--end", type=float)
+    auto.add_argument("--every", type=float, default=2.0)
+    auto.add_argument("--pitch", choices=("football", "futsal"), default="futsal")
+    auto.add_argument(
+        "--pitch-size",
+        help="LENGTHxWIDTH in metres (default 105x68 football, 40x20 futsal)",
+    )
+    auto.add_argument(
+        "--line-colour",
+        choices=("auto", "dark", "light"),
+        default="auto",
+        help="colour of the court's lines (auto tries dark, then light)",
+    )
     for command in ("calibrate", "extract"):
         p = sub.add_parser(command)
         p.add_argument("video", type=Path)
@@ -106,6 +126,53 @@ def _parser():
             p.add_argument("--no-cache", action="store_true")
             p.add_argument("--home-attacks", choices=["left", "right"])
     return parser
+
+
+def _auto_calibrate_command(args):
+    if not args.video.is_file():
+        raise ValueError(f"Unreadable video: {args.video}")
+    from .extract import require_extract
+
+    require_extract()
+    import cv2
+
+    from .extract.auto_calibrate import auto_calibrate, contact_sheet
+    from .extract.calibration import save_calibration
+    from .extract.video import VideoReader
+    from .pitch import pitch_spec
+
+    spec = pitch_spec(args.pitch)
+    length, width = (
+        _pitch_size(args.pitch_size)
+        if args.pitch_size
+        else (spec.default_length, spec.default_width)
+    )
+    spec.check_size(length, width)
+    with VideoReader(args.video, args.start, args.end) as reader:
+        result = auto_calibrate(
+            reader,
+            length,
+            width,
+            args.pitch,
+            args.every,
+            args.line_colour,
+            progress=lambda stage, i, n: print(f"{stage}: {i}/{n}", flush=True),
+        )
+        save_calibration(result.calibration, args.o)
+        sheet = args.o.with_name(args.o.stem + "_check.jpg")
+        cv2.imwrite(str(sheet), contact_sheet(reader, result))
+        fps, first, n = reader.info.fps, reader.first, reader.info.n_frames
+    a, b = ((first + f) / fps for f in result.covered)
+    print(
+        f"{len(result.calibration.keyframes)} keyframes, {result.line_colour} lines, "
+        f"covering {a:.1f}-{b:.1f} s; check the fit in {sheet}"
+    )
+    if result.covered[0] > fps or result.covered[1] < n - 1 - fps:
+        print(
+            f"the fit holds from {a:.1f} s to {b:.1f} s: extract with "
+            f"--start {a:.1f} --end {b + 0.5:.1f}",
+            flush=True,
+        )
 
 
 def _extract_command(args):
@@ -194,6 +261,8 @@ def main(argv: list[str] | None = None) -> int:
                 import_open_data(args.provider, args.match_id, args.start, args.end),
                 args.o,
             )
+        elif args.command == "calibrate-auto":
+            _auto_calibrate_command(args)
         elif args.command in ("calibrate", "extract"):
             _extract_command(args)
         else:
